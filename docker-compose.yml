@@ -1,23 +1,59 @@
 version: '3.8'
 
 services:
-  jmeter:
-    build: .
-    environment:
-      TZ: "UTC"
-    volumes:
-      - ./tests:/opt/jmeter/tests
-      - ./reports:/opt/jmeter/reports  # Add this line
-    entrypoint: /opt/jmeter/entrypoint.sh
-    depends_on:
-      - flask_mock
-    links:
-      - flask_mock
-
+  # ---------- Flask Mock API ----------
   flask_mock:
     build:
       context: .
       dockerfile: Dockerfile
-    command: python3 /opt/flask/app.py
+    entrypoint: ["python3", "/opt/flask/app.py"]
+    command: []
     ports:
       - "5000:5000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:5000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ---------- JMeter Load Test Runner ----------
+  jmeter:
+    build: .
+    environment:
+      TZ: "UTC"
+      THREADS: "${THREADS:-20}"
+      RAMPUP: "${RAMPUP:-10}"
+      LOOPS: "${LOOPS:-5}"
+      TEST_PLAN: "/opt/jmeter/tests/werfen_load_test.jmx"
+    volumes:
+      - ./tests:/opt/jmeter/tests
+      - ./reports:/opt/jmeter/reports
+      - ./scripts:/opt/jmeter/scripts
+    entrypoint: /opt/jmeter/entrypoint.sh
+    depends_on:
+      flask_mock:
+        condition: service_healthy
+    links:
+      - flask_mock
+
+  # ---------- Legacy test (original test plan) ----------
+  jmeter-legacy:
+    build: .
+    environment:
+      TZ: "UTC"
+      THREADS: "10"
+      RAMPUP: "5"
+      LOOPS: "1"
+      TEST_PLAN: "/opt/jmeter/tests/poct_test_plan.jmx"
+    volumes:
+      - ./tests:/opt/jmeter/tests
+      - ./reports:/opt/jmeter/reports
+      - ./scripts:/opt/jmeter/scripts
+    entrypoint: /opt/jmeter/entrypoint.sh
+    depends_on:
+      flask_mock:
+        condition: service_healthy
+    links:
+      - flask_mock
+    profiles:
+      - legacy

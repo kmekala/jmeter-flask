@@ -1,0 +1,6 @@
+device_id,device_type,expected_model
+ACL_TOP_001,hemostasis,ACL TOP 750
+ACL_TOP_002,hemostasis,ACL TOP 550
+GEM_5000_001,poct,GEM Premier 5000
+GEM_5000_002,poct,GEM Premier 5000
+GEM_5000_003,poct,GEM Premier ChemSTAT
