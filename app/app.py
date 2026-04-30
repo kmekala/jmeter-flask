@@ -8,7 +8,7 @@ from flask import Flask, jsonify, request, g
 
 app = Flask(__name__)
 
-API_TOKENS = {"werfen-test-token-2026", "jmeter-ai-demo-token"}
+API_TOKENS = {"demo-test-token-2026", "jmeter-ai-demo-token"}
 
 
 def require_auth(f):
@@ -49,7 +49,7 @@ def health_check():
 @app.route("/api/v2/info", methods=["GET"])
 def api_info():
     return jsonify({
-        "api": "Werfen Diagnostic Device Mock API",
+        "api": "Diagnostic Device Mock API",
         "version": "2.0.0",
         "endpoints": [
             "/health",
@@ -72,9 +72,9 @@ def get_auth_token():
     body = request.get_json(silent=True) or {}
     client_id = body.get("client_id", "")
     client_secret = body.get("client_secret", "")
-    if client_id == "werfen-client" and client_secret == "werfen-secret":
+    if client_id == "demo-client" and client_secret == "demo-secret":
         return jsonify({
-            "access_token": "werfen-test-token-2026",
+            "access_token": "demo-test-token-2026",
             "token_type": "Bearer",
             "expires_in": 3600,
         }), 200
