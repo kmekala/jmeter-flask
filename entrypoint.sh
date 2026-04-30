@@ -1,134 +1,127 @@
 #!/bin/bash
+set -euo pipefail
 
-# Function to log messages with timestamp
 log() {
     echo "[$(date +"%Y-%m-%d %H:%M:%S")] $1"
 }
 
-# Set the timezone to the value passed as an environment variable (if any)
-if [ -n "$TZ" ]; then
+if [ -n "${TZ:-}" ]; then
     log "Setting timezone to $TZ"
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime
     echo "$TZ" > /etc/timezone
-else
-    log "Using default timezone: $(date)"
 fi
 
-# Start the Flask mock API in the background
 log "Starting Flask mock API..."
 python3 /opt/flask/app.py &
-sleep 5  # Wait for Flask API to be ready
+FLASK_PID=$!
 
-# Get the current timestamp and create directories for results and reports
+log "Waiting for Flask to be ready..."
+for i in $(seq 1 30); do
+    if curl -sf http://localhost:5000/health >/dev/null 2>&1; then
+        log "Flask is up and healthy."
+        break
+    fi
+    sleep 1
+done
+
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-RESULTS_DIR=${RESULTS_DIR:-"/opt/jmeter/results/$TIMESTAMP"}
+RESULTS_DIR="${RESULTS_DIR:-/opt/jmeter/results/$TIMESTAMP}"
 HTML_REPORT_DIR="$RESULTS_DIR/html-report"
 TMP_JTL_DIR="$RESULTS_DIR/tmp-jtl"
 mkdir -p "$RESULTS_DIR" "$HTML_REPORT_DIR" "$TMP_JTL_DIR"
 
-log "Results will be saved in $RESULTS_DIR"
-log "Creating directories for HTML reports and temporary JTL files"
+log "Results directory: $RESULTS_DIR"
 
-# Temporary file to store JTL file paths for later combination
+JMETER_COMMON_OPTS="-Jjmeter.save.saveservice.timestamp_format=ms \
+    -Jjmeter.save.saveservice.output_format=csv \
+    -Jjmeter.save.saveservice.assertion_results=all \
+    -Jjmeter.save.saveservice.successful=true \
+    -Jjmeter.save.saveservice.label=true \
+    -Jjmeter.save.saveservice.response_code=true \
+    -Jjmeter.save.saveservice.response_message=true \
+    -Jjmeter.save.saveservice.thread_name=true \
+    -Jjmeter.save.saveservice.bytes=true \
+    -Jjmeter.save.saveservice.sent_bytes=true \
+    -Jjmeter.save.saveservice.latency=true \
+    -Jjmeter.save.saveservice.idleTime=true \
+    -Jjmeter.save.saveservice.connectTime=true \
+    -Duser.timezone=${TZ:-UTC}"
+
+TEST_PLAN="${TEST_PLAN:-/opt/jmeter/tests/werfen_load_test.jmx}"
+THREADS="${THREADS:-20}"
+RAMPUP="${RAMPUP:-10}"
+LOOPS="${LOOPS:-5}"
+
 JTL_FILE_LIST="$RESULTS_DIR/jtl_file_list.txt"
 touch "$JTL_FILE_LIST"
 
-# Common JMeter properties to ensure consistent output
-JMETER_COMMON_OPTS="-Jjmeter.save.saveservice.timestamp_format=ms \
-                    -Jjmeter.save.saveservice.output_format=csv \
-                    -Jjmeter.save.saveservice.assertion_results=all \
-                    -Jjmeter.save.saveservice.successful=true \
-                    -Jjmeter.save.saveservice.label=true \
-                    -Jjmeter.save.saveservice.response_code=true \
-                    -Jjmeter.save.saveservice.response_message=true \
-                    -Jjmeter.save.saveservice.thread_name=true \
-                    -Jjmeter.save.saveservice.bytes=true \
-                    -Jjmeter.save.saveservice.sent_bytes=true \
-                    -Jjmeter.save.saveservice.latency=true \
-                    -Jjmeter.save.saveservice.idleTime=true \
-                    -Jjmeter.save.saveservice.connectTime=true \
-                    -Duser.timezone=$TZ"
-
-# Function to run individual JMeter tests
 run_test() {
-    local TEST_PLAN=$1
-    local TEST_NAME=$(basename "$TEST_PLAN" .jmx)
-    local JTL_FILE="$TMP_JTL_DIR/${TEST_NAME}.jtl"
-    
-    log "Running test: $TEST_NAME ..."
-    jmeter $JMETER_COMMON_OPTS -n -t "$TEST_PLAN" -l "$JTL_FILE"
-    
+    local TEST=$1
+    local NAME=$(basename "$TEST" .jmx)
+    local JTL="$TMP_JTL_DIR/${NAME}.jtl"
+
+    log "Running: $NAME (threads=$THREADS, rampup=$RAMPUP, loops=$LOOPS)"
+    jmeter $JMETER_COMMON_OPTS -n -t "$TEST" -l "$JTL" \
+        -Jhost=localhost -Jport=5000 \
+        -Jthreads=$THREADS -Jrampup=$RAMPUP -Jloops=$LOOPS
+
     if [ $? -eq 0 ]; then
-        log "$TEST_NAME completed. Results saved in $JTL_FILE"
+        log "$NAME completed. Results: $JTL"
     else
-        log "Error: Failed to run $TEST_NAME."
-        exit 1
+        log "[ERROR] $NAME failed."
+        return 1
     fi
 
-    # Generate HTML report for this test
-    HTML_REPORT_SUBDIR="$HTML_REPORT_DIR/${TEST_NAME}-report"
-    jmeter -g "$JTL_FILE" -o "$HTML_REPORT_SUBDIR"
-    
-    if [ $? -eq 0 ]; then
-        log "HTML report for $TEST_NAME generated at $HTML_REPORT_SUBDIR"
-    else
-        log "Error: Failed to generate HTML report for $TEST_NAME."
-        exit 1
-    fi
+    local REPORT="$HTML_REPORT_DIR/${NAME}-report"
+    jmeter -g "$JTL" -o "$REPORT" 2>/dev/null && \
+        log "HTML report: $REPORT" || \
+        log "[WARN] HTML report generation failed for $NAME"
 
-    # Record the path of the JTL file for later combination
-    echo "$JTL_FILE" >> "$JTL_FILE_LIST"
+    echo "$JTL" >> "$JTL_FILE_LIST"
 }
 
-# Export function for parallel execution
-export -f run_test
-export TMP_JTL_DIR HTML_REPORT_DIR JTL_FILE_LIST JMETER_COMMON_OPTS
+export -f run_test log
+export TMP_JTL_DIR HTML_REPORT_DIR JTL_FILE_LIST JMETER_COMMON_OPTS THREADS RAMPUP LOOPS
 
-# Run tests either in parallel or sequentially
-if [ "$PARALLEL" = true ]; then
-    log "Running tests in parallel..."
-    find /opt/jmeter/tests/ -name "*.jmx" | xargs -n 1 -P 4 -I {} bash -c 'run_test "$@"' _ {}
+if [ -n "${SPECIFIC_TEST:-}" ] && [ -f "$SPECIFIC_TEST" ]; then
+    run_test "$SPECIFIC_TEST"
+elif [ -f "$TEST_PLAN" ]; then
+    run_test "$TEST_PLAN"
 else
-    log "Running tests sequentially..."
-    for TEST_PLAN in /opt/jmeter/tests/*.jmx; do
-        run_test "$TEST_PLAN"
+    log "Running all .jmx tests..."
+    for plan in /opt/jmeter/tests/*.jmx; do
+        [ -f "$plan" ] && run_test "$plan"
     done
 fi
 
-# Combine all JTL files into a single combined report
 COMBINED_JTL="$RESULTS_DIR/combined-report.jtl"
-
-# Add the header from the first file and concatenate the rest without headers
-log "Combining JTL files into one report..."
-FIRST_FILE=true
+FIRST=true
 while read -r JTL; do
-    if [ "$FIRST_FILE" = true ]; then
+    if [ "$FIRST" = true ]; then
         cat "$JTL" > "$COMBINED_JTL"
-        FIRST_FILE=false
+        FIRST=false
     else
         tail -n +2 "$JTL" >> "$COMBINED_JTL"
     fi
 done < "$JTL_FILE_LIST"
 
-# Generate a combined HTML report
-log "Generating combined HTML report..."
-jmeter -g "$COMBINED_JTL" -o "$HTML_REPORT_DIR/combined-report"
+if [ -f "$COMBINED_JTL" ] && [ -s "$COMBINED_JTL" ]; then
+    log "Generating combined HTML report..."
+    jmeter -g "$COMBINED_JTL" -o "$HTML_REPORT_DIR/combined-report" 2>/dev/null && \
+        log "Combined report: $HTML_REPORT_DIR/combined-report" || \
+        log "[WARN] Combined report generation failed"
 
-if [ $? -eq 0 ]; then
-    log "Combined HTML report generated at $HTML_REPORT_DIR/combined-report"
-else
-    log "Error: Failed to generate combined HTML report."
-    exit 1
+    log "Running Perftractor analysis..."
+    python3 /opt/jmeter/scripts/perftractor.py "$COMBINED_JTL" 2000 1.0 || true
 fi
 
-# Move results to the desired directory
-FINAL_REPORT_DIR="/werfen-jmeter-flask/reports/$TIMESTAMP"
-log "Moving results to final directory: $FINAL_REPORT_DIR"
-mkdir -p "$FINAL_REPORT_DIR"
-cp -r "$RESULTS_DIR"/* "$FINAL_REPORT_DIR"
+FINAL_DIR="/opt/jmeter/reports/$TIMESTAMP"
+mkdir -p "$FINAL_DIR"
+cp -r "$RESULTS_DIR"/* "$FINAL_DIR/" 2>/dev/null || true
 
-# Clean up temporary files
-log "Cleaning up temporary files..."
-rm -rf "$TMP_JTL_DIR" "$JTL_FILE_LIST"
+rm -rf "$TMP_JTL_DIR" "$JTL_FILE_LIST" 2>/dev/null || true
 
-log "All tests completed successfully!"
+log "All tests completed. Reports in: $FINAL_DIR"
+log "HTML reports available at: $FINAL_DIR/html-report/"
+
+kill $FLASK_PID 2>/dev/null || true
