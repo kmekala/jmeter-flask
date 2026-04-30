@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
-    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Werfen Diagnostic API — Load Test (JMeter.AI Enhanced)">
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Diagnostic API — Load Test (JMeter.AI Enhanced)">
       <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
       <stringProp name="TestPlan.comments">Enhanced with JMeter.AI Feather Wand patterns: parameterized data, JSON assertions, transaction controllers, response time assertions, think times, and Bearer token auth flow.</stringProp>
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments">
@@ -106,7 +106,7 @@
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
             <collectionProp name="Arguments.arguments">
               <elementProp name="" elementType="HTTPArgument">
-                <stringProp name="Argument.value">{"client_id":"werfen-client","client_secret":"werfen-secret"}</stringProp>
+                <stringProp name="Argument.value">{"client_id":"demo-client","client_secret":"demo-secret"}</stringProp>
                 <stringProp name="Argument.metadata">=</stringProp>
               </elementProp>
             </collectionProp>
@@ -203,7 +203,7 @@
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Authorization</stringProp>
-              <stringProp name="Header.value">Bearer ${__P(AUTH_TOKEN,werfen-test-token-2026)}</stringProp>
+              <stringProp name="Header.value">Bearer ${__P(AUTH_TOKEN,demo-test-token-2026)}</stringProp>
             </elementProp>
           </collectionProp>
         </HeaderManager>
@@ -321,7 +321,7 @@
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Authorization</stringProp>
-              <stringProp name="Header.value">Bearer ${__P(AUTH_TOKEN,werfen-test-token-2026)}</stringProp>
+              <stringProp name="Header.value">Bearer ${__P(AUTH_TOKEN,demo-test-token-2026)}</stringProp>
             </elementProp>
           </collectionProp>
         </HeaderManager>
@@ -461,7 +461,7 @@
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Authorization</stringProp>
-              <stringProp name="Header.value">Bearer ${__P(AUTH_TOKEN,werfen-test-token-2026)}</stringProp>
+              <stringProp name="Header.value">Bearer ${__P(AUTH_TOKEN,demo-test-token-2026)}</stringProp>
             </elementProp>
           </collectionProp>
         </HeaderManager>

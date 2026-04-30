@@ -24,7 +24,7 @@ services:
       THREADS: "${THREADS:-20}"
       RAMPUP: "${RAMPUP:-10}"
       LOOPS: "${LOOPS:-5}"
-      TEST_PLAN: "/opt/jmeter/tests/werfen_load_test.jmx"
+      TEST_PLAN: "/opt/jmeter/tests/diagnostic_load_test.jmx"
     volumes:
       - ./tests:/opt/jmeter/tests
       - ./reports:/opt/jmeter/reports

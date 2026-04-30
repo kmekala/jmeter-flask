@@ -1,6 +1,6 @@
-# Werfen Diagnostic Device API — JMeter.AI Enhanced Performance Testing
+# Diagnostic Device API — JMeter.AI Enhanced Performance Testing
 
-AI-enhanced performance testing suite for Werfen diagnostic medical devices (ACL TOP, GEM Premier), powered by [JMeter.AI](https://jmeter.ai/) tools and patterns.
+AI-enhanced performance testing suite for diagnostic medical devices (ACL TOP, GEM Premier), powered by [JMeter.AI](https://jmeter.ai/) tools and patterns.
 
 ## Features (JMeter.AI Inspired)
 
@@ -35,7 +35,7 @@ docker-compose --profile legacy up --build jmeter-legacy
 │   ├── app.py                     # Enhanced Flask mock API (15+ endpoints)
 │   └── requirements.txt
 ├── tests/
-│   ├── werfen_load_test.jmx       # AI-enhanced load test (main)
+│   ├── diagnostic_load_test.jmx    # AI-enhanced load test (main)
 │   ├── poct_test_plan.jmx         # Legacy test plan
 │   └── testdata/
 │       └── devices.csv            # Parameterized device data
@@ -71,7 +71,7 @@ docker-compose --profile legacy up --build jmeter-legacy
 
 ## Test Plan Features
 
-The enhanced `werfen_load_test.jmx` includes:
+The enhanced `diagnostic_load_test.jmx` includes:
 
 - **setUp Thread Group** — Authenticates and stores Bearer token as a JMeter property
 - **CSV Data Set Config** — Parameterized device IDs from `devices.csv`

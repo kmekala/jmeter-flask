@@ -47,7 +47,7 @@ JMETER_COMMON_OPTS="-Jjmeter.save.saveservice.timestamp_format=ms \
     -Jjmeter.save.saveservice.connectTime=true \
     -Duser.timezone=${TZ:-UTC}"
 
-TEST_PLAN="${TEST_PLAN:-/opt/jmeter/tests/werfen_load_test.jmx}"
+TEST_PLAN="${TEST_PLAN:-/opt/jmeter/tests/diagnostic_load_test.jmx}"
 THREADS="${THREADS:-20}"
 RAMPUP="${RAMPUP:-10}"
 LOOPS="${LOOPS:-5}"
