@@ -1,6 +1,6 @@
 # Diagnostic Device API — JMeter.AI Enhanced Performance Testing
 
-AI-enhanced performance testing suite for diagnostic medical devices (ACL TOP, GEM Premier), powered by [JMeter.AI](https://jmeter.ai/) tools and patterns.
+AI-enhanced performance testing suite for diagnostic medical devices, powered by [JMeter.AI](https://jmeter.ai/) tools and patterns.
 
 ## Features (JMeter.AI Inspired)
 
